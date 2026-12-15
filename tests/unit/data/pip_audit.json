@@ -1,0 +1,66 @@
+{
+ "dependencies": [
+  {
+   "name": "requests",
+   "version": "2.19.0",
+   "vulns": [
+    {
+     "id": "PYSEC-2018-28",
+     "fix_versions": [
+      "2.20.0"
+     ],
+     "aliases": [
+      "GHSA-x84v-xcm2-53pg",
+      "CVE-2018-18074"
+     ],
+     "description": "The Requests package before 2.20.0 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect, which makes it easier for remote attackers to discover credentials by sniffing the network."
+    },
+    {
+     "id": "PYSEC-2018-28",
+     "fix_versions": [
+      "2.20.0"
+     ],
+     "aliases": [
+      "GHSA-x84v-xcm2-53pg",
+      "CVE-2018-18074"
+     ],
+     "description": "The Requests package through 2.19.1 before 2018-09-14 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect, which makes it easier for remote attackers to discover credentials by sniffing the network."
+    }
+   ]
+  },
+  {
+   "name": "idna",
+   "version": "2.7",
+   "vulns": [
+    {
+     "id": "PYSEC-2024-60",
+     "fix_versions": [
+      "3.7"
+     ],
+     "aliases": [
+      "CVE-2024-3651",
+      "GHSA-jjg7-2v4v-x38h"
+     ],
+     "description": "### Impact A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service.  ### Patches The function has been refined to reject such strings without the associated resource consumption in version 3.7.  ### Workarounds Domain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inputs that would not occur in normal usage, but may be passed to the library assuming there is no preliminary input validation by the higher-level application.  ### References * https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb"
+    },
+    {
+     "id": "PYSEC-2024-60",
+     "fix_versions": [
+      "3.7"
+     ],
+     "aliases": [
+      "CVE-2024-3651",
+      "GHSA-jjg7-2v4v-x38h"
+     ],
+     "description": "A vulnerability was identified in the kjd/idna library, specifically within the `idna.encode()` function, affecting version 3.6. The issue arises from the function's handling of crafted input strings, which can lead to quadratic complexity and consequently, a denial of service condition. This vulnerability is triggered by a crafted input that causes the `idna.encode()` function to process the input with considerable computational load, significantly increasing the processing time in a quadratic manner relative to the input size."
+    }
+   ]
+  },
+  {
+   "name": "certifi",
+   "version": "2026.11.20",
+   "vulns": []
+  }
+ ],
+ "fixes": []
+}

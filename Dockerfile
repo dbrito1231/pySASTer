@@ -58,4 +58,18 @@ RUN pip install /build && rm -rf /build
 USER scanner
 ENTRYPOINT ["pysaster"]
 
+FROM base AS test
+# Unit tests, then a scan of the vulnerable fixture. `docker build --target test .` fails if either fails.
+# The integration test needs network access (pip-audit queries PyPI).
+USER root
+ARG PYTEST_VERSION=9.2.0
+ENV PYTHONDONTWRITEBYTECODE=1
+RUN pip install "pytest==${PYTEST_VERSION}" \
+ && mkdir /out && chown scanner /out
+COPY tests /app/tests
+WORKDIR /app
+USER scanner
+RUN python -m pytest -q -p no:cacheprovider tests/unit \
+ && python -m pytest -q -p no:cacheprovider tests/integration
+
 FROM base AS final

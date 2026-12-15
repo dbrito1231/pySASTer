@@ -1,0 +1,2 @@
+# Intentionally old: requests 2.19.0 has known CVEs (pip-audit fixture).
+requests==2.19.0

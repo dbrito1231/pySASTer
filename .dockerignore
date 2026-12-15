@@ -1,0 +1,13 @@
+.git
+.gitignore
+.dockerignore
+PLAN.md
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+pysaster-reports/

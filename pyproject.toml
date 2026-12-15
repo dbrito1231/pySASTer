@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pysaster"
+dynamic = ["version"]
+description = "Run several Python security scanners in one container and merge the results."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+pysaster = "pysaster.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "pysaster.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

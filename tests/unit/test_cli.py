@@ -1,6 +1,7 @@
 import pytest
 
 from pysaster import cli
+from pysaster.findings import Finding
 from pysaster.runner import ToolResult
 
 
@@ -40,11 +41,28 @@ def test_main_bad_config(tmp_path, capsys):
     assert "fail_on" in capsys.readouterr().err
 
 
-def test_main_exit_code_2_when_a_tool_fails(tmp_path, monkeypatch):
-    monkeypatch.setattr(cli, "run_all", lambda *a, **k: [ToolResult("bandit", "ok"), ToolResult("pysa", "failed", message="boom")])
+def _fake_run(monkeypatch, tmp_path, results):
+    monkeypatch.setattr(cli, "run_all", lambda *a, **k: results)
+    monkeypatch.setattr(cli, "OUT_DIR", str(tmp_path / "out"))
+
+
+def test_main_exit_codes_and_reports_written(tmp_path, monkeypatch, capsys):
+    f = Finding("bandit", "B1", "medium", "a.py", 3, "msg")
+    _fake_run(monkeypatch, tmp_path, [ToolResult("bandit", "ok", [f])])
+    assert cli.main(["scan", str(tmp_path)]) == 1  # default fail_on = medium
+    assert cli.main(["scan", str(tmp_path), "--fail-on", "high"]) == 0
+    assert "B1" in capsys.readouterr().out
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["pysaster.json", "pysaster.md", "pysaster.sarif"]
+    _fake_run(monkeypatch, tmp_path, [ToolResult("bandit", "ok"), ToolResult("pysa", "failed", message="boom")])
     assert cli.main(["scan", str(tmp_path)]) == 2
-    monkeypatch.setattr(cli, "run_all", lambda *a, **k: [ToolResult("bandit", "ok")])
+
+
+def test_fail_on_from_config_file(tmp_path, monkeypatch):
+    (tmp_path / "pysaster.toml").write_text('[suite]\nfail_on = "high"\n')
+    f = Finding("bandit", "B1", "medium", "a.py", 3, "msg")
+    _fake_run(monkeypatch, tmp_path, [ToolResult("bandit", "ok", [f])])
     assert cli.main(["scan", str(tmp_path)]) == 0
+    assert cli.main(["scan", str(tmp_path), "--fail-on", "low"]) == 1  # flag beats file
 
 
 def test_tool_args_literal_forms():
@@ -75,3 +93,13 @@ def test_unbalanced_quotes_is_usage_error():
     with pytest.raises(SystemExit) as e:
         cli.parse_args(["scan", "/src", "--bandit-args", "'oops"])
     assert e.value.code == 2
+
+
+def test_table_printed_even_if_reports_cannot_be_written(tmp_path, monkeypatch, capsys):
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    monkeypatch.setattr(cli, "run_all", lambda *a, **k: [ToolResult("bandit", "ok")])
+    monkeypatch.setattr(cli, "OUT_DIR", str(blocker / "out"))
+    assert cli.main(["scan", str(tmp_path)]) == 2
+    captured = capsys.readouterr()
+    assert "No findings." in captured.out and "could not write reports" in captured.err

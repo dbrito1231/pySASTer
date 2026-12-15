@@ -8,7 +8,8 @@ from pathlib import Path
 from . import __version__
 from .config import ConfigError, load_file, resolve
 from .findings import SEVERITIES
-from .runner import run_all
+from .report import exit_code, terminal_table, write_reports
+from .runner import OUT_DIR, run_all
 from .tools import TOOLS
 
 
@@ -88,10 +89,10 @@ def main(argv=None):
         print(f"pysaster: error: {e}", file=sys.stderr)
         return 2
 
-    # Minimal output for now; the merged reports and --fail-on exit code come in Phase 3.
-    for r in results:
-        detail = f" - {r.message}" if r.message else ""
-        print(f"[{r.status:7}] {r.tool}: {len(r.findings)} finding(s){detail}")
-        for f in r.findings:
-            print(f"    {f.severity.upper():6} {f.rule_id} {f.file}:{f.line or '-'} {f.message[:90]}")
-    return 2 if any(r.status == "failed" for r in results) else 0
+    print(terminal_table(target, cfg.fail_on, results), end="")
+    try:
+        write_reports(OUT_DIR, target, cfg.fail_on, results)
+    except OSError as e:
+        print(f"pysaster: error: could not write reports: {e}", file=sys.stderr)
+        return 2
+    return exit_code(results, cfg.fail_on)

@@ -3,6 +3,7 @@
 # python:3.12-slim-bookworm, linux/amd64 manifest digest (resolved from Docker Hub 2026-12-14)
 FROM --platform=linux/amd64 python:3.12-slim-bookworm@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d AS base
 
+ARG PIP_VERSION=26.3.1
 ARG PIPX_VERSION=1.21.5
 ARG BANDIT_VERSION=1.9.4
 ARG DETECT_SECRETS_VERSION=1.5.0
@@ -23,8 +24,10 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends git curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-# Each scanner in its own pipx environment under /opt/pipx/venvs, binaries linked into /usr/local/bin.
-RUN pip install "pipx==${PIPX_VERSION}" \
+# Upgrade the base image's pip (25.0.1 has known advisories), then each scanner in its own
+# pipx environment under /opt/pipx/venvs, binaries linked into /usr/local/bin.
+RUN pip install "pip==${PIP_VERSION}" \
+ && pip install "pipx==${PIPX_VERSION}" \
  && pipx install "bandit==${BANDIT_VERSION}" \
  && pipx install "detect-secrets==${DETECT_SECRETS_VERSION}" \
  && pipx install "pip-audit==${PIP_AUDIT_VERSION}" \

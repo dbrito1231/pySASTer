@@ -21,7 +21,7 @@ EXPECTED = {
 
 
 def test_every_tool_reports_its_expected_finding():
-    proc = subprocess.run(["pysaster", "scan", str(FIXTURE)], capture_output=True, text=True)
+    proc = subprocess.run(["pysaster", "scan", str(FIXTURE)], capture_output=True, text=True, check=False)
     assert proc.returncode == 1, proc.stdout + proc.stderr
 
     report = json.loads((OUT / "pysaster.json").read_text())

@@ -98,7 +98,6 @@ def test_parse_errors_reported_as_message_with_status_ok(tmp_path, monkeypatch):
 
 def test_work_copy_is_writable_even_if_source_is_read_only(tmp_path):
     import os
-    import stat
     src = tmp_path / "src"
     (src / "d").mkdir(parents=True)
     f = src / "d" / "a.py"
@@ -107,7 +106,7 @@ def test_work_copy_is_writable_even_if_source_is_read_only(tmp_path):
     os.chmod(src / "d", 0o555)
     os.chmod(src, 0o555)
     try:
-        work = runner.make_work_copy(src, tmp_path / "work")
+        runner.make_work_copy(src, tmp_path / "work")
         (tmp_path / "work" / "d" / "new.txt").write_text("ok")
         (tmp_path / "work" / "d" / "a.py").write_text("changed")  # file is writable too
         assert (tmp_path / "work" / "new.txt").parent.exists()

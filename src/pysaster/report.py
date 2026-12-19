@@ -5,7 +5,6 @@ from dataclasses import asdict
 from pathlib import Path
 from urllib.parse import quote
 
-from . import __version__
 from .findings import SEVERITIES
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"

@@ -40,9 +40,7 @@ def make_work_copy(target, work, exclude=()):
         skipped = []
         for n in names:
             path = n if rel == "." else f"{rel}/{n}".replace(os.sep, "/")
-            if n == ".git" or (Path(directory, n) / "pyvenv.cfg").is_file():
-                skipped.append(n)
-            elif any(fnmatch.fnmatch(n, p) or fnmatch.fnmatch(path, p) for p in exclude):
+            if n == ".git" or (Path(directory, n) / "pyvenv.cfg").is_file() or any(fnmatch.fnmatch(n, p) or fnmatch.fnmatch(path, p) for p in exclude):
                 skipped.append(n)
         return skipped
 
@@ -57,7 +55,7 @@ def make_work_copy(target, work, exclude=()):
 
 def _relative(file, work):
     prefix = work.rstrip("/") + "/"
-    return file[len(prefix):] if file.startswith(prefix) else file
+    return file.removeprefix(prefix)
 
 
 def apply_severity(finding, overrides):
@@ -78,7 +76,7 @@ def run_tool(name, work, args, raw_dir, severity_overrides=None, timeout_minutes
         stem = name if len(cmds) == 1 else f"{name}-{i}"
         try:
             proc = subprocess.run(argv, cwd=work, capture_output=True, text=True,
-                                  stdin=subprocess.DEVNULL, timeout=timeout_minutes * 60)
+                                  stdin=subprocess.DEVNULL, timeout=timeout_minutes * 60, check=False)
         except subprocess.TimeoutExpired:
             return ToolResult(name, "failed", message=f"timed out after {timeout_minutes:g} min")
         except OSError as e:

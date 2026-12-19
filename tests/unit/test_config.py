@@ -2,7 +2,7 @@ import pytest
 
 from pysaster.config import ConfigError, load_file, resolve
 
-ALL = ["bandit", "secrets", "opengrep", "pip-audit", "pysa"]
+ALL = ["bandit", "secrets", "opengrep", "pip-audit", "pysa", "cyclonedx"]
 
 
 def test_defaults():

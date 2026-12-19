@@ -8,6 +8,7 @@ ARG PIPX_VERSION=1.21.5
 ARG BANDIT_VERSION=1.9.4
 ARG DETECT_SECRETS_VERSION=1.5.0
 ARG PIP_AUDIT_VERSION=2.10.1
+ARG CYCLONEDX_BOM_VERSION=9.0.2
 ARG PYRE_CHECK_VERSION=0.10.0
 ARG PYREFLY_VERSION=1.5.3
 ARG OPENGREP_VERSION=v2.1.0
@@ -31,6 +32,7 @@ RUN pip install "pip==${PIP_VERSION}" \
  && pipx install "bandit==${BANDIT_VERSION}" \
  && pipx install "detect-secrets==${DETECT_SECRETS_VERSION}" \
  && pipx install "pip-audit==${PIP_AUDIT_VERSION}" \
+ && pipx install "cyclonedx-bom==${CYCLONEDX_BOM_VERSION}" \
  && pipx install --preinstall "pyrefly==${PYREFLY_VERSION}" "pyre-check==${PYRE_CHECK_VERSION}"
 
 # Opengrep release binary (linux x86_64), verified by sha256.

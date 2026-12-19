@@ -7,12 +7,12 @@ parent folder of a single file) unless --config PATH is given.
 Schema (every key optional):
 
     [suite]
-    tools = ["bandit", "secrets", "opengrep", "pip-audit", "pysa"]  # default: all
+    tools = ["bandit", "secrets", "opengrep", "pip-audit", "pysa", "cyclonedx"]  # default: all
     fail_on = "medium"            # low | medium | high
     exclude = ["tests", "*.min.py"]  # names/paths left out of the scan
     timeout_minutes = 10          # per tool; a timed-out tool counts as failed
 
-    [bandit]                       # same table for: secrets, opengrep, pip-audit, pysa
+    [bandit]                       # same table for: secrets, opengrep, pip-audit, pysa, cyclonedx
     enabled = true
     args = ["-ll"]                 # extra arguments for that tool
     timeout_minutes = 20           # overrides [suite] timeout_minutes for this tool

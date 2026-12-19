@@ -5,7 +5,7 @@ from ..findings import FIXED_SEVERITY, Finding
 
 NAME = "pip-audit"
 OK_CODES = (0, 1)  # 1 = vulnerabilities found
-SKIP_NOTICE = "no requirements*.txt or pyproject.toml found"
+SKIP_NOTICE = "no .venv, requirements*.txt or pyproject.toml"
 MAX_DESCRIPTION = 200
 
 
@@ -18,6 +18,10 @@ def commands(work, args):
     if (root / "pyproject.toml").is_file():
         cmds.append(("pyproject.toml", ["pip-audit", "-f", "json", *args, work]))
     return cmds
+
+
+def venv_commands(_work, label, site_packages, args):
+    return [(label, ["pip-audit", "-f", "json", "--path", site_packages, *args])]
 
 
 def _one_line(text):
@@ -41,3 +45,8 @@ def parse(raw, label=""):
                 fix=("upgrade to " + " or ".join(v["fix_versions"])) if v.get("fix_versions") else None,
             )
     return list(findings.values())
+
+
+def note(raw, label):
+    count = sum("skip_reason" not in dep for dep in json.loads(raw)["dependencies"])
+    return f"{count} package{'' if count == 1 else 's'} checked in {label}"

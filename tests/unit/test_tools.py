@@ -3,8 +3,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from pysaster.findings import Finding
-from pysaster.tools import bandit, opengrep, pipaudit, pysa, secrets
+from pysaster.tools import bandit, cyclonedx, opengrep, pipaudit, pysa, secrets
 
 DATA = Path(__file__).parent / "data"
 
@@ -110,6 +112,54 @@ def test_pip_audit_commands(tmp_path):
     assert [label for label, _ in cmds] == ["requirements.txt", "sub/requirements-dev.txt", "pyproject.toml"]
     assert cmds[0][1][:4] == ["pip-audit", "-f", "json", "-r"] and "--x" in cmds[0][1]
     assert cmds[2][1][-1] == str(tmp_path)
+
+
+def test_cyclonedx_commands(tmp_path):
+    assert cyclonedx.commands(str(tmp_path), []) == []
+    (tmp_path / "requirements.txt").write_text("x==1\n")
+    (tmp_path / "pyproject.toml").write_text("[project]\n")
+    cmds = cyclonedx.commands(str(tmp_path), ["--sv", "1.5"])
+    assert [label for label, _ in cmds] == ["requirements.txt", "pyproject.toml"]
+    assert cmds[0][1][4:] == ["-r", str(tmp_path / "requirements.txt"), "--sv", "1.5"]
+    pyproject = str(tmp_path / "pyproject.toml")
+    assert cmds[1][1][4:] == ["--", str(tmp_path), "--pyproject", pyproject, "--sv", "1.5"]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("[tool.ruff]\nline-length = 100\n", 0),  # only configures tools: nothing to install
+    ("[build-system]\nrequires = []\n", 1),
+    ("not toml", 1),  # pip reports the problem as a tool failure
+])
+def test_cyclonedx_pyproject_without_project_table(tmp_path, text, expected):
+    (tmp_path / "pyproject.toml").write_text(text)
+    cmds = cyclonedx.commands(str(tmp_path), [])
+    assert len(cmds) == expected and all("--pyproject" not in argv for _, argv in cmds)
+
+
+def test_venv_commands_read_site_packages_without_installing(tmp_path):
+    work, site = str(tmp_path), "/src/.venv/Lib/site-packages"
+    ((label, argv),) = pipaudit.venv_commands(work, ".venv", site, ["--x"])
+    assert (label, argv) == (".venv", ["pip-audit", "-f", "json", "--path", site, "--x"])
+    ((label, argv),) = cyclonedx.venv_commands(work, ".venv", site, ["--sv", "1.5"])
+    assert label == ".venv" and argv[4:] == [json.dumps([site]), "--sv", "1.5"]
+    assert "pip " not in argv[2]
+    (tmp_path / "pyproject.toml").write_text("[project]\n")
+    ((_, argv),) = cyclonedx.venv_commands(work, ".venv", site, [])
+    assert argv[5:] == ["--pyproject", str(tmp_path / "pyproject.toml")]
+
+
+def test_pip_audit_note_counts_checked_packages():
+    sample = json.dumps({"dependencies": [{"name": "a", "version": "1", "vulns": []}, {"name": "b", "skip_reason": "x"}]})
+    assert pipaudit.parse(sample, ".venv") == []
+    assert pipaudit.note(sample, ".venv") == "1 package checked in .venv"
+
+
+def test_cyclonedx_notes_component_count_and_has_no_findings():
+    sbom = json.dumps({"bomFormat": "CycloneDX", "components": [{"name": "a"}, {"name": "b"}]})
+    assert cyclonedx.parse(sbom, "requirements.txt") == []
+    assert cyclonedx.note(sbom, "requirements.txt") == "2 components in requirements.txt"
+    assert cyclonedx.note('{"components": [{}]}', "r.txt") == "1 component in r.txt"
+    assert cyclonedx.note("{}", "pyproject.toml") == "0 components in pyproject.toml"
 
 
 def test_pysa_commands_write_config_into_work_copy(tmp_path):

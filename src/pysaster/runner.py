@@ -53,6 +53,23 @@ def make_work_copy(target, work, exclude=()):
     return str(work)
 
 
+def find_site_packages(target, exclude=()):
+    """Return (folder name, site-packages path) of the project's own .venv or venv, or None.
+
+    Works for Windows and Linux/macOS layouts. An environment holding nothing but pip and
+    setuptools counts as missing, so an empty one cannot make a project look clean.
+    """
+    for name in (".venv", "venv"):
+        venv = Path(target).absolute() / name  # tools run with another working directory
+        if not (venv / "pyvenv.cfg").is_file() or any(fnmatch.fnmatch(name, p) for p in exclude):
+            continue
+        for site in (venv / "Lib" / "site-packages", *sorted(venv.glob("lib/python*/site-packages"))):
+            packages = {p.name.split("-")[0].lower() for p in site.glob("*.dist-info")}
+            if packages - {"pip", "setuptools", "wheel"}:
+                return name, str(site)
+    return None
+
+
 def _relative(file, work):
     prefix = work.rstrip("/") + "/"
     return file.removeprefix(prefix)
@@ -65,13 +82,17 @@ def apply_severity(finding, overrides):
         finding.severity = level
 
 
-def run_tool(name, work, args, raw_dir, severity_overrides=None, timeout_minutes=10):
+def run_tool(name, work, args, raw_dir, severity_overrides=None, timeout_minutes=10, venv=None):
     tool = TOOLS[name]
-    cmds = tool.commands(work, args)
+    if venv and hasattr(tool, "venv_commands"):
+        cmds = tool.venv_commands(work, *venv, args)
+    else:
+        cmds = tool.commands(work, args)
     if not cmds:
         return ToolResult(name, "skipped", message=getattr(tool, "SKIP_NOTICE", "nothing to scan"))
     findings = []
     errors = 0
+    notes = []
     for i, (label, argv) in enumerate(cmds, 1):
         stem = name if len(cmds) == 1 else f"{name}-{i}"
         try:
@@ -90,14 +111,17 @@ def run_tool(name, work, args, raw_dir, severity_overrides=None, timeout_minutes
             findings += tool.parse(proc.stdout, label)
             if hasattr(tool, "errors"):
                 errors += tool.errors(proc.stdout)
+            if hasattr(tool, "note"):
+                notes.append(tool.note(proc.stdout, label))
         except (ValueError, KeyError, TypeError) as e:
             (raw_dir / f"{stem}.stderr.txt").write_text(proc.stderr)
             return ToolResult(name, "failed", message=f"could not parse output: {e!r}")
     for f in findings:
         f.file = _relative(f.file, work)
         apply_severity(f, severity_overrides or {})
-    message = f"{errors} file(s) could not be parsed" if errors else ""
-    return ToolResult(name, "ok", findings, message)
+    if errors:
+        notes.append(f"{errors} file(s) could not be parsed")
+    return ToolResult(name, "ok", findings, "; ".join(notes))
 
 
 def run_all(target, cfg, work=WORK_DIR, out=OUT_DIR):
@@ -105,7 +129,8 @@ def run_all(target, cfg, work=WORK_DIR, out=OUT_DIR):
     raw_dir = Path(out) / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
     work = make_work_copy(target, work, cfg.exclude)
+    venv = find_site_packages(target, cfg.exclude)
     return [
-        run_tool(name, work, cfg.tool_args.get(name, []), raw_dir, cfg.severity, cfg.timeout_minutes[name])
+        run_tool(name, work, cfg.tool_args.get(name, []), raw_dir, cfg.severity, cfg.timeout_minutes[name], venv)
         for name in cfg.tools
     ]
